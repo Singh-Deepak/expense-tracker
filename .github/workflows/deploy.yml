@@ -44,6 +44,9 @@ jobs:
         working-directory: backend
         env:
           MIGRATION_CONNECTION_STRING: ${{ secrets.MIGRATION_CONNECTION_STRING }}
+          # The bundle boots the app's configuration, which insists on these being present.
+          ConnectionStrings__DefaultConnection: ${{ secrets.MIGRATION_CONNECTION_STRING }}
+          Jwt__SecretKey: design-time-placeholder-key-not-used-for-anything-0123456789
         run: |
           test -n "$MIGRATION_CONNECTION_STRING" || { echo "Secret MIGRATION_CONNECTION_STRING is not set"; exit 1; }
           ./efbundle --connection "$MIGRATION_CONNECTION_STRING"
