@@ -35,6 +35,7 @@ jobs:
           Jwt__SecretKey: design-time-placeholder-key-not-used-for-anything-0123456789
         run: |
           dotnet tool restore
+          dotnet restore ExpenseTracker.sln
           dotnet ef migrations bundle \
             --project src/ExpenseTracker.Infrastructure \
             --startup-project src/ExpenseTracker.API \
