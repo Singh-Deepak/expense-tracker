@@ -1,0 +1,54 @@
+<div class="min-vh-100 d-flex align-items-center justify-content-center bg-body-tertiary p-3">
+  <div class="card shadow-sm border-0 w-100" style="max-width: 420px">
+    <div class="card-body p-4">
+      <app-logo class="mb-4 d-block" />
+      <h1 class="h4 mb-1">Welcome back</h1>
+      <p class="text-muted mb-4">Sign in to your Expense Tracker.</p>
+
+      @if (accountDeleted) {
+        <div class="alert alert-success" role="alert">Your account and all its data were deleted.</div>
+      }
+      @if (sessionExpired) {
+        <div class="alert alert-warning" role="alert">Your session has ended. Please sign in again.</div>
+      }
+      @if (errorMessage(); as message) {
+        <div class="alert alert-danger" role="alert">{{ message }}</div>
+      }
+
+      <form [formGroup]="form" (ngSubmit)="submit()" novalidate>
+        <div class="mb-3">
+          <label for="email" class="form-label">Email</label>
+          <input id="email" type="email" class="form-control" formControlName="email" autocomplete="email" />
+          <app-field-error [control]="form.controls.email" />
+        </div>
+
+        <div class="mb-4">
+          <label for="password" class="form-label">Password</label>
+          <input id="password" type="password" class="form-control" formControlName="password" autocomplete="current-password" />
+          <app-field-error [control]="form.controls.password" />
+        </div>
+
+        <button type="submit" class="btn btn-primary w-100" [disabled]="submitting()">
+          @if (submitting()) {
+            <span class="spinner-border spinner-border-sm me-2" aria-hidden="true"></span>
+          }
+          Sign in
+        </button>
+      </form>
+
+      <p class="text-center mt-3 mb-0">
+        New here? <a routerLink="/register">Create an account</a>
+      </p>
+    </div>
+
+    <div class="card-footer bg-transparent border-0 text-center pb-3">
+      @if (apiStatus() === undefined) {
+        <span class="badge text-bg-secondary">Checking API...</span>
+      } @else if (apiStatus()) {
+        <span class="badge text-bg-success">API online</span>
+      } @else {
+        <span class="badge text-bg-danger">API offline</span>
+      }
+    </div>
+  </div>
+</div>

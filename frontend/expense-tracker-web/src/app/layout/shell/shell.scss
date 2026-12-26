@@ -1,0 +1,146 @@
+:host {
+  display: block;
+  min-height: 100vh;
+}
+
+.topbar {
+  position: fixed;
+  inset: 0 0 auto 0;
+  z-index: 1030;
+  height: var(--app-header-height);
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0 1rem;
+  background: #fff;
+  border-bottom: 1px solid var(--bs-border-color);
+}
+
+.page-title {
+  min-width: 0;
+  padding-left: 0.75rem;
+  border-left: 1px solid var(--bs-border-color);
+  font-weight: 600;
+  color: var(--bs-secondary-color);
+}
+
+.avatar {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--bs-primary);
+  color: #fff;
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+
+/* Small screens: the sidebar is a drawer. visibility keeps its links out of the tab order while closed. */
+.sidebar {
+  position: fixed;
+  top: var(--app-header-height);
+  bottom: 0;
+  left: 0;
+  z-index: 1040;
+  width: var(--app-sidebar-width);
+  max-width: 85vw;
+  display: flex;
+  flex-direction: column;
+  padding: 1rem 0.75rem;
+  overflow-y: auto;
+  background: #111827;
+  visibility: hidden;
+  transform: translateX(-100%);
+  transition: transform 0.2s ease, visibility 0.2s;
+}
+
+.sidebar.open {
+  visibility: visible;
+  transform: none;
+}
+
+.backdrop {
+  position: fixed;
+  inset: var(--app-header-height) 0 0 0;
+  z-index: 1035;
+  background: rgba(15, 23, 42, 0.5);
+}
+
+.nav-item-link {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.6rem 0.85rem;
+  border-radius: 0.6rem;
+  color: #cbd5e1;
+  text-decoration: none;
+  font-weight: 500;
+}
+
+.nav-item-link:hover {
+  background: rgba(255, 255, 255, 0.08);
+  color: #fff;
+}
+
+.nav-item-link.active {
+  background: var(--bs-primary);
+  color: #fff;
+}
+
+.nav-item-link:focus-visible {
+  outline: 2px solid #a5b4fc;
+  outline-offset: 2px;
+}
+
+.content {
+  padding-top: var(--app-header-height);
+}
+
+.main {
+  max-width: 1280px;
+  margin: 0 auto;
+  padding: 1.5rem 1rem 3rem;
+}
+
+.main:focus {
+  outline: none;
+}
+
+/* Large screens: the sidebar sits beside the content, unless the user collapsed it with the menu button. */
+@media (min-width: 992px) {
+  .backdrop {
+    display: none;
+  }
+
+  .sidebar {
+    visibility: visible;
+    transform: none;
+  }
+
+  .content {
+    margin-left: var(--app-sidebar-width);
+    transition: margin-left 0.2s ease;
+  }
+
+  .main {
+    padding: 2rem 2rem 3rem;
+  }
+
+  :host(.sidebar-collapsed) .sidebar {
+    visibility: hidden;
+    transform: translateX(-100%);
+  }
+
+  :host(.sidebar-collapsed) .content {
+    margin-left: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sidebar,
+  .content {
+    transition: none;
+  }
+}

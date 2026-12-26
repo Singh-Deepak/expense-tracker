@@ -1,0 +1,42 @@
+name: CI
+
+# Runs on every pull request, and is reused by the deploy workflow so nothing is published without passing tests.
+on:
+  pull_request:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  backend:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: backend/global.json
+      - name: Test
+        run: dotnet test backend/ExpenseTracker.sln --configuration Release
+      - name: Check for vulnerable packages
+        run: |
+          dotnet list backend/ExpenseTracker.sln package --vulnerable --include-transitive | tee vulnerable.txt
+          if grep -q "has the following vulnerable packages" vulnerable.txt; then exit 1; fi
+
+  frontend:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend/expense-tracker-web
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: frontend/expense-tracker-web/package-lock.json
+      - run: npm ci
+      - run: npm test -- --no-watch
+      - run: npm run build
+      - name: Audit production dependencies
+        run: npm audit --omit=dev --audit-level=high

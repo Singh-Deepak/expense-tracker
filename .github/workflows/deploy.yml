@@ -1,0 +1,96 @@
+name: Deploy
+
+# Publishing happens only from main. Order for the API: tests -> database migration -> Render deploy.
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy
+  cancel-in-progress: false
+
+jobs:
+  test:
+    uses: ./.github/workflows/ci.yml
+
+  api:
+    needs: test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: backend/global.json
+
+      # Migrations run with the privileged (owner) connection string; the running API only has a restricted role.
+      - name: Build migration bundle
+        working-directory: backend
+        env:
+          # Only used so the design-time host can start; the bundle gets the real connection string below.
+          ConnectionStrings__DefaultConnection: Host=unused
+          Jwt__SecretKey: design-time-placeholder-key-not-used-for-anything-0123456789
+        run: |
+          dotnet tool restore
+          dotnet ef migrations bundle \
+            --project src/ExpenseTracker.Infrastructure \
+            --startup-project src/ExpenseTracker.API \
+            --self-contained -r linux-x64 --output efbundle --force
+      - name: Apply migrations
+        working-directory: backend
+        env:
+          MIGRATION_CONNECTION_STRING: ${{ secrets.MIGRATION_CONNECTION_STRING }}
+        run: |
+          test -n "$MIGRATION_CONNECTION_STRING" || { echo "Secret MIGRATION_CONNECTION_STRING is not set"; exit 1; }
+          ./efbundle --connection "$MIGRATION_CONNECTION_STRING"
+
+      - name: Deploy API on Render
+        env:
+          RENDER_DEPLOY_HOOK_URL: ${{ secrets.RENDER_DEPLOY_HOOK_URL }}
+        run: |
+          test -n "$RENDER_DEPLOY_HOOK_URL" || { echo "Secret RENDER_DEPLOY_HOOK_URL is not set"; exit 1; }
+          curl --fail --silent --show-error -X POST "$RENDER_DEPLOY_HOOK_URL" > /dev/null
+
+  pages:
+    needs: test
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    defaults:
+      run:
+        working-directory: frontend/expense-tracker-web
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: frontend/expense-tracker-web/package-lock.json
+      - run: npm ci
+      - name: Point the app at the deployed API
+        env:
+          API_URL: ${{ vars.API_URL }}
+        run: |
+          test -n "$API_URL" || { echo "Repository variable API_URL is not set"; exit 1; }
+          sed -i "s#apiUrl: '/api'#apiUrl: '${API_URL%/}'#" src/environments/environment.ts
+          grep apiUrl src/environments/environment.ts
+      - name: Build
+        run: npx ng build --base-href "/${{ github.event.repository.name }}/"
+      # GitHub Pages has no server-side routing: unknown paths (e.g. a refresh on /expenses) get 404.html,
+      # so serving the app there lets the Angular router handle them.
+      - name: SPA fallback
+        run: cp dist/expense-tracker-web/browser/index.html dist/expense-tracker-web/browser/404.html
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: frontend/expense-tracker-web/dist/expense-tracker-web/browser
+      - id: deployment
+        uses: actions/deploy-pages@v4

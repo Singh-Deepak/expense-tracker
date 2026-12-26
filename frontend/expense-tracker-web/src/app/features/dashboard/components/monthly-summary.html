@@ -1,0 +1,55 @@
+@let s = summary();
+
+@if (s.transactionCount === 0) {
+  <div class="card border-0 shadow-sm">
+    <div class="card-body text-center py-5">
+      <h2 class="h5">No expenses in {{ monthLabel() }}</h2>
+      <p class="text-muted">Add an expense, or pick another month, to see your summary.</p>
+      <a routerLink="/expenses/new" class="btn btn-primary">+ Add expense</a>
+    </div>
+  </div>
+} @else {
+  <div class="row g-3 mb-3">
+    <div class="col-6 col-lg-3"><app-stat-card label="Total spent" [value]="totalText()" /></div>
+    <div class="col-6 col-lg-3"><app-stat-card label="Transactions" [value]="'' + s.transactionCount" /></div>
+    <div class="col-6 col-lg-3">
+      <app-stat-card label="Top category" [value]="highestCategoryText()" [hint]="highestCategoryHint()" />
+    </div>
+    <div class="col-6 col-lg-3">
+      <app-stat-card label="Average per day" [value]="averageText()" [hint]="averageHint()" />
+    </div>
+  </div>
+
+  <div class="row g-3 mb-3">
+    <div class="col-12 col-lg-5">
+      <app-category-breakdown-card title="Spending by category" [items]="s.categoryBreakdown" />
+    </div>
+    <div class="col-12 col-lg-7">
+      <div class="card border-0 shadow-sm h-100">
+        <div class="card-header bg-white fw-semibold">Daily spending</div>
+        <div class="card-body">
+          <app-chart [config]="dailyChart()" label="Daily spending bar chart" [height]="300" />
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="card border-0 shadow-sm">
+    <div class="card-header bg-white d-flex justify-content-between align-items-center">
+      <span class="fw-semibold">Recent transactions</span>
+      <a [routerLink]="['/monthly']" [queryParams]="{ year: s.year, month: s.month }" class="small">View all</a>
+    </div>
+    <ul class="list-group list-group-flush">
+      @for (expense of s.recentTransactions; track expense.expenseId) {
+        <li class="list-group-item d-flex align-items-center gap-3">
+          <span class="text-muted small text-nowrap" style="width: 3.5rem">{{ expense.expenseDate | date: 'MMM d' }}</span>
+          <div class="flex-grow-1 text-truncate">
+            <div class="fw-medium text-truncate">{{ expense.title }}</div>
+            <span class="badge text-bg-light">{{ expense.categoryName }}</span>
+          </div>
+          <span class="fw-semibold text-nowrap">{{ expense.amount | currency: currency }}</span>
+        </li>
+      }
+    </ul>
+  </div>
+}

@@ -1,0 +1,154 @@
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+  <h1 class="h3 mb-0">Expenses</h1>
+  <div class="d-flex flex-wrap gap-2">
+    <app-export-menu [filter]="query()" [label]="hasFilters() ? 'Export filtered' : 'Export'" />
+    <a routerLink="/expenses/new" class="btn btn-primary">+ Add expense</a>
+  </div>
+</div>
+
+@if (loadError(); as message) {
+  <app-error-alert [message]="message" (retry)="retry()" />
+}
+
+<form [formGroup]="filters" class="card border-0 shadow-sm mb-3" aria-label="Filter expenses">
+  <div class="card-body">
+    <div class="row g-3 align-items-end">
+      <div class="col-12 col-md-4">
+        <label for="search" class="form-label">Search title</label>
+        <input id="search" type="search" class="form-control" formControlName="search" placeholder="e.g. groceries" />
+      </div>
+      <div class="col-12 col-sm-6 col-md-2">
+        <label for="categoryId" class="form-label">Category</label>
+        <select id="categoryId" class="form-select" formControlName="categoryId">
+          <option value="">All</option>
+          @for (category of categories(); track category.id) {
+            <option [value]="category.id">{{ category.name }}</option>
+          }
+        </select>
+      </div>
+      <div class="col-6 col-md-2">
+        <label for="dateFrom" class="form-label">From</label>
+        <input id="dateFrom" type="date" class="form-control" formControlName="dateFrom" />
+      </div>
+      <div class="col-6 col-md-2">
+        <label for="dateTo" class="form-label">To</label>
+        <input id="dateTo" type="date" class="form-control" formControlName="dateTo" />
+      </div>
+      <div class="col-12 col-md-2">
+        <button type="button" class="btn btn-outline-secondary w-100" [disabled]="!hasFilters()" (click)="clearFilters()">
+          Clear filters
+        </button>
+      </div>
+    </div>
+    @if (invalidDateRange()) {
+      <div class="text-danger small mt-2">The end date must be on or after the start date.</div>
+    }
+  </div>
+</form>
+
+<div class="card border-0 shadow-sm">
+  @if (result(); as page) {
+    @if (page.items.length > 0) {
+      <div class="table-responsive" [class.opacity-50]="loading()">
+        <table class="table table-hover align-middle mb-0">
+          <thead class="table-light">
+            <tr>
+              <th scope="col">
+                <button type="button" class="btn btn-link p-0 text-decoration-none text-reset fw-semibold" (click)="toggleSort('date')">
+                  Date {{ sortIndicator('date') }}
+                </button>
+              </th>
+              <th scope="col">Title</th>
+              <th scope="col" class="d-none d-md-table-cell">Category</th>
+              <th scope="col" class="d-none d-lg-table-cell">Payment</th>
+              <th scope="col" class="text-end">
+                <button type="button" class="btn btn-link p-0 text-decoration-none text-reset fw-semibold" (click)="toggleSort('amount')">
+                  Amount {{ sortIndicator('amount') }}
+                </button>
+              </th>
+              <th scope="col" class="text-end">Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (expense of page.items; track expense.expenseId) {
+              <tr>
+                <td class="text-nowrap">{{ expense.expenseDate | date: 'mediumDate' }}</td>
+                <td>
+                  <div class="fw-medium">{{ expense.title }}</div>
+                  @if (expense.description) {
+                    <div class="text-muted small text-truncate" style="max-width: 280px">{{ expense.description }}</div>
+                  }
+                  <span class="badge text-bg-light d-md-none mt-1">{{ expense.categoryName }}</span>
+                </td>
+                <td class="d-none d-md-table-cell"><span class="badge text-bg-light">{{ expense.categoryName }}</span></td>
+                <td class="d-none d-lg-table-cell text-muted">{{ expense.paymentMethod }}</td>
+                <td class="text-end text-nowrap fw-semibold">{{ expense.amount | currency: currency }}</td>
+                <td class="text-end text-nowrap">
+                  <a [routerLink]="['/expenses', expense.expenseId, 'edit']" class="btn btn-sm btn-outline-primary me-1">Edit</a>
+                  <button type="button" class="btn btn-sm btn-outline-danger" (click)="askDelete(expense)">Delete</button>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+
+      <div class="card-footer bg-white d-flex flex-wrap justify-content-between align-items-center gap-2">
+        <span class="text-muted small">{{ rangeLabel() }}</span>
+
+        <div class="d-flex align-items-center gap-3">
+          <label class="d-flex align-items-center gap-2 small text-muted mb-0">
+            Rows
+            <select class="form-select form-select-sm" [value]="query().pageSize" (change)="changePageSize($event)">
+              @for (size of pageSizes; track size) {
+                <option [value]="size" [selected]="size === query().pageSize">{{ size }}</option>
+              }
+            </select>
+          </label>
+
+          @if (page.totalPages > 1) {
+            <nav aria-label="Expense pages">
+              <ul class="pagination pagination-sm mb-0">
+                <li class="page-item" [class.disabled]="page.page === 1">
+                  <button type="button" class="page-link" (click)="goToPage(page.page - 1)">Previous</button>
+                </li>
+                @for (n of pageNumbers(); track n) {
+                  <li class="page-item" [class.active]="n === page.page">
+                    <button type="button" class="page-link" (click)="goToPage(n)">{{ n }}</button>
+                  </li>
+                }
+                <li class="page-item" [class.disabled]="page.page === page.totalPages">
+                  <button type="button" class="page-link" (click)="goToPage(page.page + 1)">Next</button>
+                </li>
+              </ul>
+            </nav>
+          }
+        </div>
+      </div>
+    } @else {
+      <div class="card-body text-center py-5">
+        @if (hasFilters()) {
+          <h2 class="h5">No expenses match your filters</h2>
+          <p class="text-muted">Try a different search or widen the date range.</p>
+          <button type="button" class="btn btn-outline-secondary" (click)="clearFilters()">Clear filters</button>
+        } @else {
+          <h2 class="h5">No expenses yet</h2>
+          <p class="text-muted">Record your first expense to start tracking your spending.</p>
+          <a routerLink="/expenses/new" class="btn btn-primary">+ Add expense</a>
+        }
+      </div>
+    }
+  } @else if (loading()) {
+    <app-skeleton variant="table" />
+  }
+</div>
+
+@if (pendingDelete(); as expense) {
+  <app-confirm-dialog
+    title="Delete expense?"
+    [message]="'&quot;' + expense.title + '&quot; will be permanently deleted. This cannot be undone.'"
+    [busy]="deleting()"
+    (confirmed)="confirmDelete()"
+    (cancelled)="pendingDelete.set(null)"
+  />
+}

@@ -1,0 +1,71 @@
+<a href="#main" class="visually-hidden-focusable position-absolute m-2 px-3 py-2 bg-white rounded shadow" style="z-index: 3000" (click)="skipToContent($event)">
+  Skip to main content
+</a>
+
+<header class="topbar">
+  <button type="button" class="btn btn-light menu-toggle" [attr.aria-label]="navigationVisible() ? 'Hide navigation' : 'Show navigation'"
+          [title]="navigationVisible() ? 'Hide navigation' : 'Show navigation'"
+          aria-controls="sidebar" [attr.aria-expanded]="navigationVisible()" (click)="toggleSidebar()">
+    <app-icon [name]="!isDesktop() && sidebarOpen() ? 'close' : 'menu'" />
+  </button>
+
+  <a routerLink="/dashboard" class="text-decoration-none text-body flex-shrink-0" aria-label="Expense Tracker home">
+    <app-logo class="d-none d-sm-inline-flex" />
+    <app-logo class="d-sm-none" [showText]="false" />
+  </a>
+
+  <div class="page-title text-truncate" aria-live="polite">{{ pageTitle() }}</div>
+
+  <div class="ms-auto position-relative" #userMenu>
+    <button type="button" class="btn btn-light d-flex align-items-center gap-2" aria-haspopup="menu"
+            [attr.aria-expanded]="menuOpen()" (click)="toggleMenu()">
+      <span class="avatar" aria-hidden="true">{{ auth.user()?.fullName?.charAt(0)?.toUpperCase() }}</span>
+      <span class="d-none d-md-inline text-truncate" style="max-width: 10rem">{{ auth.user()?.fullName }}</span>
+    </button>
+
+    @if (menuOpen()) {
+      <div class="dropdown-menu dropdown-menu-end show mt-1 shadow" role="menu">
+        <div class="px-3 py-2">
+          <div class="fw-semibold text-truncate">{{ auth.user()?.fullName }}</div>
+          <div class="text-muted small text-truncate">{{ auth.user()?.email }}</div>
+        </div>
+        <div class="dropdown-divider"></div>
+        <a routerLink="/settings" class="dropdown-item d-flex align-items-center gap-2" role="menuitem">
+          <app-icon name="user" [size]="16" /> Profile &amp; settings
+        </a>
+        <button type="button" class="dropdown-item d-flex align-items-center gap-2" role="menuitem" (click)="logout()">
+          <app-icon name="logout" [size]="16" /> Logout
+        </button>
+      </div>
+    }
+  </div>
+</header>
+
+<aside id="sidebar" class="sidebar" [class.open]="sidebarOpen()" aria-label="Main navigation">
+  <nav class="d-flex flex-column gap-1">
+    @for (item of navItems; track item.path) {
+      <a [routerLink]="item.path" routerLinkActive="active" ariaCurrentWhenActive="page" class="nav-item-link">
+        <app-icon [name]="item.icon" />
+        <span class="flex-grow-1">{{ item.label }}</span>
+        @if (item.badge) {
+          <span class="badge rounded-pill text-bg-secondary">{{ item.badge }}</span>
+        }
+      </a>
+    }
+  </nav>
+
+  <button type="button" class="nav-item-link mt-auto border-0 bg-transparent w-100 text-start" (click)="logout()">
+    <app-icon name="logout" />
+    <span>Logout</span>
+  </button>
+</aside>
+
+@if (sidebarOpen()) {
+  <div class="backdrop" (click)="closeAll()"></div>
+}
+
+<div class="content">
+  <main id="main" #main tabindex="-1" class="main">
+    <router-outlet />
+  </main>
+</div>

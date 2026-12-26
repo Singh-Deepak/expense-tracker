@@ -1,0 +1,50 @@
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-3">
+  <div>
+    <h1 class="h3 mb-0">{{ heading() }}</h1>
+    @if (user(); as u) {
+      <div class="text-muted">Hello, {{ u.fullName }}</div>
+    }
+  </div>
+
+  <div class="btn-group" role="group" aria-label="Summary period">
+    <button type="button" class="btn" [class.btn-primary]="selection().view === 'monthly'" [class.btn-outline-primary]="selection().view !== 'monthly'"
+            [attr.aria-pressed]="selection().view === 'monthly'" (click)="setView('monthly')">Monthly</button>
+    <button type="button" class="btn" [class.btn-primary]="selection().view === 'yearly'" [class.btn-outline-primary]="selection().view !== 'yearly'"
+            [attr.aria-pressed]="selection().view === 'yearly'" (click)="setView('yearly')">Yearly</button>
+  </div>
+</div>
+
+<div class="d-flex flex-wrap gap-2 mb-3">
+  @if (selection().view === 'monthly') {
+    <select class="form-select w-auto" aria-label="Month" (change)="onMonthChange($event)">
+      @for (name of monthNames; track $index) {
+        <option [value]="$index + 1" [selected]="$index + 1 === selection().month">{{ name }}</option>
+      }
+    </select>
+  }
+  <select class="form-select w-auto" aria-label="Year" (change)="onYearChange($event)">
+    @for (y of yearOptions(); track y) {
+      <option [value]="y" [selected]="y === selection().year">{{ y }}</option>
+    }
+  </select>
+</div>
+
+@if (errorMessage(); as message) {
+  <app-error-alert [message]="message" (retry)="retry()" />
+}
+
+@if (selection().view === 'monthly' ? monthly() : yearly()) {
+  <div [class.opacity-50]="loading()">
+    @if (selection().view === 'monthly') {
+      @if (monthly(); as data) {
+        <app-monthly-summary [summary]="data" />
+      }
+    } @else {
+      @if (yearly(); as data) {
+        <app-yearly-summary [summary]="data" />
+      }
+    }
+  </div>
+} @else if (loading()) {
+  <app-skeleton variant="cards" />
+}

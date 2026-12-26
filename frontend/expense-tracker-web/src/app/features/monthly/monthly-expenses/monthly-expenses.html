@@ -1,0 +1,171 @@
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+  <h1 class="h3 mb-0">Monthly expenses</h1>
+  <a routerLink="/expenses/new" class="btn btn-primary">+ Add expense</a>
+</div>
+
+<!-- Month navigation -->
+<div class="card border-0 shadow-sm mb-3">
+  <div class="card-body d-flex flex-wrap align-items-center justify-content-between gap-3">
+    <div class="d-flex align-items-center gap-2">
+      <button type="button" class="btn btn-outline-secondary" aria-label="Previous month" (click)="shiftMonth(-1)">&lsaquo;</button>
+      <h2 class="h4 mb-0 text-center" style="min-width: 11rem" aria-live="polite">{{ monthDate() | date: 'MMMM y' }}</h2>
+      <button type="button" class="btn btn-outline-secondary" aria-label="Next month" (click)="shiftMonth(1)">&rsaquo;</button>
+    </div>
+
+    <div class="d-flex flex-wrap align-items-center gap-2">
+      <button type="button" class="btn btn-light" [disabled]="isCurrentMonth()" (click)="goToCurrentMonth()">This month</button>
+      <input type="month" class="form-control w-auto" aria-label="Jump to month" min="2000-01" max="2100-12"
+             [value]="monthInputValue()" (change)="pickMonth($event)" />
+      <select class="form-select w-auto" aria-label="Filter by category" (change)="onCategorySelect($event)">
+        <option value="0" [selected]="!selection().categoryId">All categories</option>
+        @for (category of categories(); track category.id) {
+          <option [value]="category.id" [selected]="category.id === selection().categoryId">{{ category.name }}</option>
+        }
+      </select>
+    </div>
+  </div>
+</div>
+
+@if (errorMessage(); as message) {
+  <app-error-alert [message]="message" (retry)="retry()" />
+}
+
+@if (report(); as r) {
+  <div [class.opacity-50]="loading()">
+    <!-- Summary -->
+    <div class="row g-3 mb-3">
+      <div class="col-12 col-sm-6">
+        <div class="card border-0 shadow-sm h-100">
+          <div class="card-body">
+            <div class="text-muted small">
+              Total spent{{ selectedCategoryName() ? ' · ' + selectedCategoryName() : '' }}
+            </div>
+            <div class="display-6 fw-semibold" data-testid="total">{{ r.totalAmount | currency: currency }}</div>
+          </div>
+        </div>
+      </div>
+      <div class="col-12 col-sm-6">
+        <div class="card border-0 shadow-sm h-100">
+          <div class="card-body">
+            <div class="text-muted small">Expenses</div>
+            <div class="display-6 fw-semibold" data-testid="count">{{ r.expenseCount }}</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    @if (r.categoryBreakdown.length === 0) {
+      <!-- Nothing at all this month -->
+      <div class="card border-0 shadow-sm">
+        <div class="card-body text-center py-5">
+          <h2 class="h5">No expenses in {{ monthDate() | date: 'MMMM y' }}</h2>
+          <p class="text-muted">Nothing recorded for this month yet. Try another month or add an expense.</p>
+          <a routerLink="/expenses/new" class="btn btn-primary">+ Add expense</a>
+        </div>
+      </div>
+    } @else {
+      <div class="row g-3 mb-3">
+        <!-- Category breakdown: whole month, click to filter -->
+        <div class="col-12 col-lg-6">
+          <div class="card border-0 shadow-sm h-100">
+            <div class="card-header bg-white fw-semibold">By category</div>
+            <ul class="list-group list-group-flush">
+              @for (item of r.categoryBreakdown; track item.categoryId) {
+                <li class="list-group-item p-0">
+                  <button type="button" class="btn w-100 text-start rounded-0 px-3 py-2"
+                          [class.bg-primary-subtle]="item.categoryId === selection().categoryId"
+                          [attr.aria-pressed]="item.categoryId === selection().categoryId"
+                          (click)="selectCategory(item.categoryId)">
+                    <div class="d-flex justify-content-between">
+                      <span>{{ item.categoryName }} <span class="text-muted small">({{ item.count }})</span></span>
+                      <span class="fw-medium">{{ item.total | currency: currency }}
+                        <span class="text-muted small">· {{ item.percentage }}%</span></span>
+                    </div>
+                    <div class="progress mt-1" style="height: 6px" role="progressbar" [attr.aria-valuenow]="item.percentage" aria-valuemin="0" aria-valuemax="100">
+                      <div class="progress-bar" [style.width.%]="item.percentage"></div>
+                    </div>
+                  </button>
+                </li>
+              }
+            </ul>
+          </div>
+        </div>
+
+        <!-- Daily breakdown -->
+        <div class="col-12 col-lg-6">
+          <div class="card border-0 shadow-sm h-100">
+            <div class="card-header bg-white fw-semibold">Daily spending</div>
+            @if (daysWithSpending().length > 0) {
+              <ul class="list-group list-group-flush overflow-auto" style="max-height: 320px">
+                @for (day of daysWithSpending(); track day.date) {
+                  <li class="list-group-item d-flex align-items-center gap-3">
+                    <span class="text-nowrap small" style="width: 5.5rem">{{ day.date | date: 'EEE, d MMM' }}</span>
+                    <div class="progress flex-grow-1" style="height: 10px">
+                      <div class="progress-bar bg-success" [style.width.%]="barWidth(day.total)"></div>
+                    </div>
+                    <span class="text-nowrap fw-medium text-end" style="min-width: 6rem">{{ day.total | currency: currency }}</span>
+                  </li>
+                }
+              </ul>
+            } @else {
+              <div class="card-body text-muted">No spending on any day for this filter.</div>
+            }
+          </div>
+        </div>
+      </div>
+
+      <!-- Expenses of the month -->
+      <div class="card border-0 shadow-sm">
+        <div class="card-header bg-white d-flex justify-content-between align-items-center">
+          <span class="fw-semibold">Expenses</span>
+          @if (selection().categoryId) {
+            <button type="button" class="btn btn-sm btn-outline-secondary" (click)="selectCategory(null)">Show all categories</button>
+          }
+        </div>
+
+        @if (r.expenses.length > 0) {
+          <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+              <thead class="table-light">
+                <tr>
+                  <th scope="col">Date</th>
+                  <th scope="col">Title</th>
+                  <th scope="col" class="d-none d-md-table-cell">Category</th>
+                  <th scope="col" class="d-none d-lg-table-cell">Payment</th>
+                  <th scope="col" class="text-end">Amount</th>
+                  <th scope="col" class="text-end">
+                    <span class="visually-hidden">Actions</span>
+                  </th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (expense of r.expenses; track expense.expenseId) {
+                  <tr>
+                    <td class="text-nowrap">{{ expense.expenseDate | date: 'EEE, d MMM' }}</td>
+                    <td>
+                      <div class="fw-medium">{{ expense.title }}</div>
+                      <span class="badge text-bg-light d-md-none">{{ expense.categoryName }}</span>
+                    </td>
+                    <td class="d-none d-md-table-cell"><span class="badge text-bg-light">{{ expense.categoryName }}</span></td>
+                    <td class="d-none d-lg-table-cell text-muted">{{ expense.paymentMethod }}</td>
+                    <td class="text-end text-nowrap fw-semibold">{{ expense.amount | currency: currency }}</td>
+                    <td class="text-end">
+                      <a [routerLink]="['/expenses', expense.expenseId, 'edit']" class="btn btn-sm btn-outline-primary">Edit</a>
+                    </td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        } @else {
+          <div class="card-body text-center py-4">
+            <p class="mb-2">No {{ selectedCategoryName() ?? '' }} expenses in {{ monthDate() | date: 'MMMM y' }}.</p>
+            <button type="button" class="btn btn-outline-secondary" (click)="selectCategory(null)">Show all categories</button>
+          </div>
+        }
+      </div>
+    }
+  </div>
+} @else if (loading()) {
+  <app-skeleton variant="cards" />
+}

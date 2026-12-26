@@ -1,0 +1,22 @@
+# Render blueprint: describes the API service. Secrets are NOT stored here; they are entered in the Render dashboard
+# (sync: false means "ask me for the value").
+services:
+  - type: web
+    name: expense-tracker-api
+    runtime: docker
+    plan: free
+    dockerfilePath: ./backend/Dockerfile
+    dockerContext: ./backend
+    healthCheckPath: /api/health
+    autoDeploy: false # deployed by the GitHub workflow, after tests and the database migration succeeded
+    envVars:
+      - key: ASPNETCORE_ENVIRONMENT
+        value: Production
+      - key: ForwardedHeaders__Enabled
+        value: "true"
+      - key: ConnectionStrings__DefaultConnection
+        sync: false
+      - key: Jwt__SecretKey
+        sync: false
+      - key: Cors__AllowedOrigins__0
+        sync: false

@@ -1,0 +1,92 @@
+<form [formGroup]="addForm" (ngSubmit)="submitAdd()" class="d-flex gap-2 align-items-start mb-3" novalidate>
+  <div class="flex-grow-1">
+    <label for="new-category-name" class="visually-hidden">New category name</label>
+    <input id="new-category-name" type="text" class="form-control" formControlName="name" autocomplete="off"
+           [attr.maxlength]="maxNameLength" placeholder="New category name, e.g. Pets" />
+    <app-field-error [control]="addForm.controls.name" />
+  </div>
+  <button type="submit" class="btn btn-primary text-nowrap" [disabled]="saving() || atLimit()">Add category</button>
+</form>
+
+@if (atLimit()) {
+  <div class="text-muted small mb-3">You have reached the limit of {{ maxCategories }} categories.</div>
+}
+
+@if (status() === 'error' && categories().length === 0) {
+  <app-error-alert message="We could not load your categories." (retry)="retry()" />
+} @else if (status() !== 'ready' && categories().length === 0) {
+  <app-skeleton variant="card" />
+} @else {
+  <p class="text-muted small mb-2">
+    Drag a category by its handle, or use the arrows, to change the order. This is the order you see when choosing a category.
+  </p>
+
+  <ul class="list-group" aria-label="Your categories">
+    @for (category of categories(); track category.id; let index = $index; let first = $first; let last = $last) {
+      <li class="list-group-item d-flex align-items-center gap-2 py-2"
+          [attr.draggable]="canDrag(category)"
+          [class.opacity-50]="dragId() === category.id"
+          [class.bg-primary-subtle]="overId() === category.id && dragId() !== category.id"
+          (dragstart)="onDragStart($event, category)"
+          (dragover)="onDragOver($event, category)"
+          (drop)="onDrop($event, category)"
+          (dragend)="onDragEnd()">
+
+        <span class="text-muted flex-shrink-0" style="cursor: grab" aria-hidden="true" title="Drag to reorder">
+          <app-icon name="grip" [size]="18" />
+        </span>
+        <span class="rounded-circle flex-shrink-0" style="width: 12px; height: 12px" [style.background-color]="color(category.id)" aria-hidden="true"></span>
+
+        @if (editingId() === category.id) {
+          <!-- Rename -->
+          <div class="flex-grow-1">
+            <label [for]="'edit-' + category.id" class="visually-hidden">Category name</label>
+            <input #editInput [id]="'edit-' + category.id" type="text" class="form-control form-control-sm" [formControl]="editControl"
+                   [attr.maxlength]="maxNameLength" autocomplete="off"
+                   [class.is-invalid]="editError()"
+                   (keydown.enter)="saveEdit(category); $event.preventDefault()"
+                   (keydown.escape)="cancelEdit(); $event.stopPropagation()" />
+            @if (editError(); as message) {
+              <div class="invalid-feedback d-block">{{ message }}</div>
+            }
+          </div>
+          <button type="button" class="btn btn-sm btn-primary" [disabled]="saving()" (click)="saveEdit(category)" [attr.aria-label]="'Save name for ' + category.name">
+            <app-icon name="check" [size]="16" />
+          </button>
+          <button type="button" class="btn btn-sm btn-light" (click)="cancelEdit()">Cancel</button>
+        } @else if (confirmDeleteId() === category.id) {
+          <!-- Delete confirmation -->
+          <span class="flex-grow-1 text-truncate">Delete <strong>{{ category.name }}</strong>?</span>
+          <button type="button" class="btn btn-sm btn-danger" [disabled]="saving()" (click)="confirmDelete(category)">Delete</button>
+          <button type="button" class="btn btn-sm btn-light" (click)="cancelDelete()">Cancel</button>
+        } @else {
+          <!-- Normal row -->
+          <span class="flex-grow-1 text-truncate fw-medium">{{ category.name }}</span>
+          <span class="badge text-bg-light d-none d-sm-inline">
+            {{ category.expenseCount === 0 ? 'Unused' : category.expenseCount + (category.expenseCount === 1 ? ' expense' : ' expenses') }}
+          </span>
+
+          <div class="btn-group btn-group-sm flex-shrink-0" role="group" [attr.aria-label]="'Actions for ' + category.name">
+            <button type="button" class="btn btn-outline-secondary" [disabled]="first || saving()" (click)="move(category, -1)" [attr.aria-label]="'Move ' + category.name + ' up'" title="Move up">
+              <app-icon name="arrow-up" [size]="16" />
+            </button>
+            <button type="button" class="btn btn-outline-secondary" [disabled]="last || saving()" (click)="move(category, 1)" [attr.aria-label]="'Move ' + category.name + ' down'" title="Move down">
+              <app-icon name="arrow-down" [size]="16" />
+            </button>
+            <button type="button" class="btn btn-outline-secondary" [disabled]="saving()" (click)="startEdit(category)" [attr.aria-label]="'Rename ' + category.name" title="Rename">
+              <app-icon name="edit" [size]="16" />
+            </button>
+            <!-- A disabled button shows no tooltip, so the explanation sits on a wrapper. -->
+            <span class="btn-group" [title]="deleteBlockedReason(category)">
+              <button type="button" class="btn btn-outline-danger rounded-start-0" [disabled]="!canDelete(category) || saving()" (click)="askDelete(category)" [attr.aria-label]="'Delete ' + category.name">
+                <app-icon name="trash" [size]="16" />
+              </button>
+            </span>
+          </div>
+        }
+      </li>
+    }
+  </ul>
+
+  <div class="visually-hidden" aria-live="polite" role="status">{{ announcement() }}</div>
+}
