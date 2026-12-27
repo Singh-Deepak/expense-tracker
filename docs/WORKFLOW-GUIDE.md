@@ -1,6 +1,6 @@
 # Step-by-step guide: change the app and publish it
 
-Easy-language reference. Use it from your **personal laptop** (or any computer).
+Easy-language reference. Use it from your computer.
 
 Your live app:
 
@@ -34,7 +34,7 @@ If it does not work: Render dashboard > `expense-tracker-api` > **Logs**.
 
 ---
 
-## 2. One-time setup on a new laptop
+## 2. One-time setup on a new development machine
 
 Install these (all free):
 1. **Git**: https://git-scm.com
@@ -54,18 +54,18 @@ node --version
 
 ### 2.1 Tell Git who you are (only for this project)
 ```powershell
-git config --global user.name "Deepak"
-git config --global user.email "20415118+Singh-Deepak@users.noreply.github.com"
+git config --global user.name "YOUR_GITHUB_NAME"
+git config --global user.email "YOUR_GITHUB_NOREPLY_EMAIL"
 ```
-Use the noreply email, because your GitHub account hides your real email. If you use a shared or office computer, leave out `--global` and run the commands inside the project folder instead.
+Use the noreply email, because your GitHub account hides your real email. If you use a shared computer, leave out `--global` and run the commands inside the project folder instead.
 
 ### 2.2 Download (clone) the code
 ```powershell
-cd D:\
+cd C:\path\to\your-projects
 git clone https://github.com/Singh-Deepak/expense-tracker.git
 cd expense-tracker
 ```
-The first push will ask you to sign in to GitHub. Use your **personal** account. If it asks for a password, use a **fine-grained token** (GitHub > Settings > Developer settings > Personal access tokens > Fine-grained tokens, only this repository, **Contents: Read and write** and **Workflows: Read and write**).
+The first push will ask you to sign in to GitHub. Use an account with write access to the repository. If it asks for a password, use a **fine-grained access token** (GitHub > Settings > Developer settings > Personal access tokens > Fine-grained tokens, only this repository, **Contents: Read and write** and **Workflows: Read and write**).
 
 ### 2.3 Install the project packages
 ```powershell
@@ -77,7 +77,7 @@ dotnet restore
 cd ..
 ```
 
-### 2.4 Local settings (stay on your laptop, never go to GitHub)
+### 2.4 Local settings (keep them on your development machine, never commit them to GitHub)
 Replace the values with your own database details:
 ```powershell
 cd backend
@@ -91,7 +91,7 @@ cd ..
 ```
 (Create the empty database first if it does not exist: `createdb expense_tracker_dev`, or use pgAdmin.)
 
-### 2.5 Run the app on your laptop
+### 2.5 Run the app on your development machine
 Terminal 1 (API):
 ```powershell
 cd backend
@@ -108,9 +108,10 @@ Open http://localhost:4200. The API prints its address (the website expects `htt
 
 ## 3. Every time you want to make a change
 
+Open a terminal in the repository folder for the commands below. Adjust paths if your project is stored somewhere else.
+
 ### Step 1: get the latest code
 ```powershell
-cd D:\expense-tracker
 git switch main
 git pull
 ```
@@ -154,7 +155,7 @@ git push -u origin feature/my-change
 ### Step 7: open a pull request on GitHub
 1. Open https://github.com/Singh-Deepak/expense-tracker. A yellow bar offers **Compare & pull request**. Click it.
 2. Check the description, then click **Create pull request**.
-3. Wait for the checks (the **CI** tests). Green tick = good. Red cross = click **Details**, read the error, fix it on your laptop, commit and push again; the checks rerun.
+3. Wait for the checks (the **CI** tests). Green tick = good. Red cross = click **Details**, read the error, fix it on your development machine, commit and push again; the checks rerun.
 
 ### Step 8: merge = publish
 1. When the checks are green, click **Merge pull request**, then **Confirm merge**.
@@ -235,14 +236,14 @@ Where things live:
 | Deploy job red at **Apply migrations** | Check the GitHub secret `MIGRATION_CONNECTION_STRING` (direct host without `-pooler`, `SSL Mode=Require`). |
 | Pages job red | Check the variable `API_URL`, and that Settings > Pages > Source is **GitHub Actions**. |
 | `git push` rejected for private email | Use the noreply email (section 2.1), then `git commit --amend --reset-author --no-edit` and push again. |
-| `git push` asks for a password | Paste a personal access token (section 2.2), not your GitHub password. |
+| `git push` asks for a password | Paste a fine-grained access token (section 2.2), not your GitHub password. |
 | A secret got committed by mistake | Do **not** just delete the file. Change that secret everywhere first (Neon/Render), then tell me and I will help clean the history. |
 
 ---
 
 ## 8. Golden rules
 
-1. **Never** put passwords, keys or connection strings in the code. They belong in Render, GitHub Secrets, or `dotnet user-secrets` on your laptop.
+1. **Never** put passwords, keys or connection strings in the code. Keep them in Render, GitHub Secrets, or `dotnet user-secrets` on your development machine.
 2. The repository is **public**: anyone can read the code.
 3. Always run the tests before you push.
 4. Small changes, often, are easier to fix than big ones.

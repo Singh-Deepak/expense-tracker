@@ -20,43 +20,42 @@ Pull requests run only the tests (`ci.yml`).
 
 ---
 
-## Part 1 - One-time setup (you can do all of it from the office laptop)
+## Part 1 - One-time setup
 
 > The repository must be **public** for free GitHub Pages. Never commit passwords, keys or real data. Check your employer's policy on publishing this code before you start.
 
 ### 1. Create the GitHub repository (browser)
-1. Sign in to your **personal** GitHub account in the browser.
+1. Sign in to the GitHub account that will own or maintain the repository.
 2. New repository, name for example `expense-tracker`, **Public**, do **not** add a README, .gitignore or licence (it must be empty).
 3. Settings (your profile) > Developer settings > Personal access tokens > **Fine-grained tokens** > Generate:
    - Repository access: *Only select repositories* > your new repo.
    - Permissions: **Contents: Read and write**, **Workflows: Read and write** (Metadata is added automatically).
    - Short expiry (30 days is fine). Copy the token once; it is shown only once.
 
-### 2. Push the code without touching your office identity
-Everything is set **per repository** (never `--global`), so your office Git login and email stay untouched. Replace the placeholders.
+### 2. Push the code with repository-specific Git settings
+These settings apply **only to this repository** (do not use `--global`). Replace the placeholders.
 
 ```powershell
-cd D:\DeeSuitcase\ExpenseTracker
+cd C:\path\to\expense-tracker
 git init -b main
 git config user.name  "Your Name"
 git config user.email "<numeric-id>+<username>@users.noreply.github.com"   # GitHub > Settings > Emails shows it
-git config credential.helper ""                                            # do not use the office credential store
 git add .
 git status                      # READ this list: no bin/obj/node_modules/dist, no passwords, nothing from pgdata/pgbackup
 git commit -m "Initial commit"
-git log -1 --format="%an <%ae>"  # must show your personal name and noreply address
+git log -1 --format="%an <%ae>"  # must show the name and noreply address you configured
 git remote add origin https://github.com/<username>/expense-tracker.git
 git push -u origin main         # Username: your GitHub username. Password: paste the token.
 ```
 
-Afterwards delete the token in GitHub (or let it expire). Create a new one when you need to push again. If the office network blocks pushes to GitHub, do this part from your personal laptop instead (copy the folder without `node_modules`, `bin`, `obj`).
+Afterwards delete the token in GitHub (or let it expire). Create a new one when you need to push again. If the network blocks pushes to GitHub, use an approved network or development machine and copy the folder without `node_modules`, `bin`, or `obj`.
 
 ### 3. Neon database
-1. https://neon.tech > sign up (a personal email) > create a project (choose a region near you).
+1. https://neon.tech > sign up with an account you control > create a project (choose a region near you).
 2. Connection details: copy host, database (default `neondb`), owner user and password.
 3. Create the restricted user the API will use. The portable PostgreSQL you already have contains `psql`:
    ```powershell
-   D:\DeeSuitcase\pgsql\bin\psql.exe "postgresql://<owner>:<owner-password>@<host>/neondb?sslmode=require" `
+   psql "postgresql://<owner>:<owner-password>@<host>/neondb?sslmode=require" `
      -v app_password="<new strong password>" -f tools\db\create-app-role.sql
    ```
    This creates `expense_app_prod`, which can only read and write rows (it cannot drop tables or change the schema).
@@ -67,7 +66,7 @@ Afterwards delete the token in GitHub (or let it expire). Create a new one when 
    For the owner string use the **direct** host; for the app string either host works (the `-pooler` one is fine).
 
 ### 4. Render (the API)
-1. https://render.com > sign up with GitHub (a personal one) > **New > Blueprint** > pick the repository. Render reads `render.yaml`.
+1. https://render.com > sign up with GitHub > **New > Blueprint** > pick the repository. Render reads `render.yaml`.
 2. It asks for the three secret values:
    - `ConnectionStrings__DefaultConnection`: the **App** string above.
    - `Jwt__SecretKey`: a new random key. Generate it with
@@ -92,9 +91,9 @@ If the site loads but every call fails, the cause is almost always `Cors__Allowe
 
 ---
 
-## Part 2 - Changing the app from your personal laptop
+## Part 2 - Changing the app from a development machine
 
-### One-time setup on the personal laptop
+### One-time setup on the development machine
 Install: Git, **.NET SDK 10** (version in `backend/global.json`), **Node 24**, VS Code. Then:
 
 ```powershell
@@ -152,7 +151,7 @@ Press `.` on the repository page (github.dev) to edit in the browser, then commi
 
 - **Cold starts:** Render's free service sleeps after about 15 minutes without traffic; the first request takes up to a minute. The site shows a "Waking up the server" notice. Neon also sleeps when idle, but wakes within a second or two.
 - **Backups:** the free Neon plan keeps only a short restore window. Take your own copy now and then:
-  `D:\DeeSuitcase\pgsql\bin\pg_dump.exe "postgresql://<owner>:<password>@<host>/neondb?sslmode=require" -f expense-backup.sql`
+  `pg_dump "postgresql://<owner>:<password>@<host>/neondb?sslmode=require" -f expense-backup.sql`
   Store it somewhere private (it contains user data and password hashes).
 - **Secret rotation:** changing `Jwt__SecretKey` in Render signs every user out. Changing the app password means updating the role (`ALTER ROLE expense_app_prod PASSWORD '...'`) and Render's connection string.
 - **Logs:** Render > service > Logs. Only user ids are logged, never emails or passwords.
